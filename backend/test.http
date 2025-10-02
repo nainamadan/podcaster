@@ -1,0 +1,43 @@
+### Signup API Test
+POST  http://localhost:1000/api/v1/sign-up
+Content-Type: application/json
+
+{
+  "username": "naina",
+  "email": "naina@ema.com",
+  "password": "1234567"
+}
+
+
+
+
+### Signin API Test
+POST http://localhost:1000/api/v1/sign-in
+Content-Type: application/json
+
+{
+  "email": "naina@ema.com",
+  "password": "1234567"
+}
+
+### Logout API Test
+POST http://localhost:1000/api/v1/logout
+Content-Type: application/json
+Cookie:  podcasterUserToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4ZDk1NWFhYzAyOTZhYTBkZjMxOTM1NiIsImVtYWlsIjoibmFpbmFAZW1hLmNvbSIsImlhdCI6MTc1OTA3NTYyMSwiZXhwIjoxNzYxNjY3NjIxfQ.RNye3TGfPhTlPyM1gAIG_hMfowfNgH2NoMZ0Hd2DrD8
+
+### Check Cookie API Test
+GET http://localhost:1000/api/v1/check-cookie
+Content-Type: application/json
+Cookie: podcasterUserToken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4ZDk1NWFhYzAyOTZhYTBkZjMxOTM1NiIsImVtYWlsIjoibmFpbmFAZW1hLmNvbSIsImlhdCI6MTc1OTA3NTYyMSwiZXhwIjoxNzYxNjY3NjIxfQ.RNye3TGfPhTlPyM1gAIG_hMfowfNgH2NoMZ0Hd2DrD8
+
+
+
+
+
+### Add Category API Test
+POST http://localhost:1000/api/v1/add-category
+Content-Type: application/json
+
+{
+  "categoryName": "funny"
+}
