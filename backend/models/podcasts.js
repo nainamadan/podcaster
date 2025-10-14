@@ -29,7 +29,7 @@ const podcasts = new mongoose.Schema(
     category: 
       {
         type: mongoose.Types.ObjectId,
-        ref: "category", // 👈 should match THIS model’s name
+        ref: "Category", // 👈 should match THIS model’s name
       },
   },
   { timestamps: true }

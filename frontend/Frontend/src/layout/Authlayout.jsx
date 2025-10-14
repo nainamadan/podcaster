@@ -1,16 +1,12 @@
-
-
 import React from 'react'
+import { Outlet } from 'react-router-dom'
 
 const Authlayout = (props) => {
   return (
     <div>
-      Authlayout
+     <Outlet/>
     </div>
   )
 }
 
-
 export default Authlayout
-
-// authentication check toekns vgaera sb isme aayega

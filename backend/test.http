@@ -39,5 +39,5 @@ POST http://localhost:1000/api/v1/add-category
 Content-Type: application/json
 
 {
-  "categoryName": "funny"
+  "categoryName":"History"
 }

@@ -1,26 +1,27 @@
 const router = require('express').Router();
-const { CgSmartHomeRefrigerator } = require('react-icons/cg');
-const authMiddleware=require("../middleware/authMiddleware")    //checks if the user is logged in
-const upload=require("../middleware/multer") //middleware for handling file uploads (images and audio).
-const Category=require("../models/category");
-const podcasts = require('../models/podcasts');
-const Podcasts=require("../models/podcasts")
-const User= require("../models/user")
-// add podcast
-// yha pe v middleware use krege becoz jo podcast add krpayega vo sirf user hoga r koi nh
-// jaise hi middleware hojayega toh upload bhi  hojega
+const authMiddleware = require("../middleware/authMiddleware"); // checks if user is logged in
+const upload = require("../middleware/multer"); // middleware for handling file uploads
+const Category = require("../models/category");
+const Podcasts = require("../models/podcasts");
+const User = require("../models/user");
 
+// ===========================
+// ADD PODCAST
+// ===========================
 router.post("/add-podcast", authMiddleware, upload, async (req, resp) => {
   try {
     const { title, desc, category } = req.body;
-    if (!req.files || !req.files["frontImage"] || !req.files["audioFile"]) {
-      return resp.status(400).json({ message: "All files are required" });
-    }
-    const frontImage = req.files["frontImage"][0].path;
-    const audioFile = req.files["audioFile"][0].path;
 
-    if (!title || !desc || !category || !frontImage || !audioFile) {
-      return resp.status(400).json({ message: "All fields are required" });
+    // Check files
+    if (!req.files?.frontImage || !req.files?.audioFile) {
+      return resp.status(400).json({ message: "Please upload both files" });
+    }
+
+    const frontImage = req.files.frontImage[0].path;
+    const audioFile = req.files.audioFile[0].path;
+
+    if (!title || !desc || !category) {
+      return resp.status(400).json({ message: "All text fields are required" });
     }
 
     const { user } = req;
@@ -35,87 +36,117 @@ router.post("/add-podcast", authMiddleware, upload, async (req, resp) => {
       category: cat._id,
       frontImage,
       audioFile,
-      user: user._id
+      user: user._id,
     });
 
     await newPodcast.save();
 
-    await Category.findByIdAndUpdate(cat._id, { $push: { podcasts: newPodcast._id } });
+    // Add podcast reference to category
+    await Category.findByIdAndUpdate(cat._id, {
+      $push: { podcasts: newPodcast._id },
+    });
 
-    return resp.status(201).json({ message: "Podcast added successfully", podcast: newPodcast });
+    resp.status(201).json({
+      message: "Podcast added successfully",
+      podcast: newPodcast,
+    });
   } catch (err) {
     console.error(err);
-    return resp.status(500).json({ message: "podcast not added" });
+    resp.status(500).json({ message: "Error uploading podcast" });
   }
-  
 });
 
-// get podcast
-router.get("/get-podcasts",async(req,resp)=>{
-  try{
-    // jitne bhi podcast hoge vo saare aajege usko sort krdege desc order me mtlb recently added wali phle aajegi
-const podcast=await Podcast.find().populate("category").sort({createdAt: -1});
-return resp.status(200).json({data:podcast})
-  }
-   catch (error) {
+// ===========================
+// GET ALL PODCASTS
+// ===========================
+router.get("/get-podcasts", async (req, resp) => {
+    console.log("GET /get-podcasts hit ✅");
+  try {
+    const podcasts = await Podcasts.find()
+      .populate("category")
+      .sort({ createdAt: -1 });
+console.log("Fetched podcasts:", podcasts.length);
+    return resp.status(200).json({ data: podcasts });
+  } catch (error) {
+      console.error("🔥 Error in /get-podcasts route:");
     console.error(error);
-    resp.status(500).json({error:error });
+    resp.status(500).json({ error: error });
   }
-})
+});
 
-// ek particualr user ki podcast jisme authmiddleware ka sue krege kyuki sirf ussi user ko dikhege
-router.get("/getuser-podcasts",async(req,resp)=>{
-  try{
-    const {user}=req;
-    const userid=user._id;
-    // populate all podacst with objec id
-    const data= await User.findById(userid).populate({path:"podcasts",populate:{path:"category"},
-    }).select("-password");
-    // data in desc order
-    if(data&&data.podcasts){
-      data.podcasts.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))
+// ===========================
+// GET PODCASTS OF LOGGED-IN USER
+// ===========================
+router.get("/getuser-podcasts", authMiddleware, async (req, res) => {
+  try {
+    const { user } = req;
+    if (!user) {
+      return res.status(401).json({ message: "Unauthorized: No user found" });
     }
-return resp.status(200).json({data:data.podcasts})
+
+    const userid = user._id;
+    const data = await User.findById(userid)
+      .populate({
+        path: "podcasts",
+        populate: { path: "category" },
+      })
+      .select("-password");
+
+    if (!data) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Ensure podcasts array exists
+    const podcasts = data.podcasts || [];
+
+    // Sort newest first
+    podcasts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    return res.status(200).json({ data: podcasts });
+  } catch (error) {
+    console.error("Error in /getuser-podcasts:", error);
+    res.status(500).json({ error: error.message });
   }
-   catch (error) {
-    console.error(error);
-    resp.status(500).json({error:error });
+});
+
+// ===========================
+// GET PODCAST BY ID
+// ===========================
+router.get("/get-podcast/:id", authMiddleware, async (req, resp) => {
+  try {
+    const { id } = req.params;
+    const podcast = await Podcasts.findById(id).populate("category");
+    if (!podcast) {
+      return resp.status(404).json({ message: "Podcast not found" });
+    }
+    return resp.status(200).json({ data: podcast });
+  } catch (err) {
+    console.error(err);
+    resp.status(500).json({ message: "Internal server error" });
   }
-})
+});
 
-// get podcast by id
-router.get("/get-podcast/:id",authMiddleware,async(req,resp)=>{
-try{
-  // params mtlb url me se lelo uski id
-const {id}=req.params;
-const podcasts=await Podcasts.findById(id).populate("category");
-return resp.status(200).json({data:data.podcasts})
-}
-catch(err){
-   resp.status(500).json({message:"internal server error"})
-}
-})
-
-
-// getpodcast by cteogory
-router.get("/category/:cat",authMiddleware,async(req,resp)=>{
-try{
-  // params mtlb url me se lelo uski id
-const {cat}=req.params;
-const categories=await Category.find({categoryName:cat}).populate({path:"podcasts",populate:{path:"category"},
+// ===========================
+// GET PODCASTS BY CATEGORY
+// ===========================
+router.get("/category/:cat", authMiddleware, async (req, resp) => {
+  try {
+    const { cat } = req.params;
+    const categories = await Category.find({ categoryName: cat }).populate({
+      path: "podcasts",
+      populate: { path: "category" },
     });
-    let podacast=[];
-    categories.forEach((category)=>{
-      podcasts=[...podcasts,...category.podcasts]
-    })
-return resp.status(200).json({data:data.podcasts})
-}
-catch(err){
-   resp.status(500).json({message:"internal server error"})
-}
-})
-module.exports=router;
 
+    let podcasts = [];
+    categories.forEach((category) => {
+      podcasts = [...podcasts, ...category.podcasts];
+    });
 
+    return resp.status(200).json({ data: podcasts });
+  } catch (err) {
+    console.error(err);
+    resp.status(500).json({ message: "Internal server error" });
+  }
+});
 
-
+module.exports = router;

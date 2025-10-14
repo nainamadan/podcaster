@@ -1,8 +1,10 @@
 const router = require('express').Router();
 const User = require("../models/user");
+
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const authMiddleware=require("../middleware/authMiddleware")
+
 // const {authenticatetoken}=require("./userAuth");
 
 // sign up route databse  me bhej rheh isliye post request
@@ -52,49 +54,83 @@ resp.status(500).json({message:"internal server error"})
 })
 
 
+// router.post("/sign-in", async (req, resp) => {
+//   try {
+//     const { email, password } = req.body;
+
+//     const existingUser = await User.findOne({ email });
+//     if (!existingUser) {
+//       return resp.status(400).json({ message: "Invalid credentials" });
+//     }
+
+//     const isMatch = await bcrypt.compare(password, existingUser.password);
+//     if (!isMatch) {
+//       return resp.status(400).json({ message: "Invalid credentials" });
+//     }
+// // generate jwt token agr merep right token h toh mai user ka email or id dekh ski hu
+//     const token = jwt.sign(
+//       // id or email btayega kiska token h fir ek secret bhej diya taaki vo decrypt hoje or fir vo token expire hoga 30 din me 
+//       { id: existingUser._id,
+//          email: existingUser.email },
+//       process.env.JWT_SECRET,
+//       { expiresIn: "30d" }
+//     );
+//     // resp.cookie ki help se data bhej do
+//    resp.cookie("podcasterUserToken", token, {
+//   httpOnly: true,
+//   maxAge: 30*24*60*60*1000, // 30 days
+//   secure: false, // disable HTTPS requirement
+//   sameSite: 'lax' // safe for localhost
+// });
+
+
+//     return resp.status(200).json({
+//       id: existingUser._id,
+//       username: existingUser.username,
+//       email: existingUser.email,
+//       // token: token,
+//       message: "sign in successfully"
+//     });
+
+//   } catch (error) {
+//     console.error("Signin error:", error);
+//     resp.status(500).json({ message: "Internal server error" });
+//   }
+// });
+
 router.post("/sign-in", async (req, resp) => {
   try {
     const { email, password } = req.body;
-
     const existingUser = await User.findOne({ email });
-    if (!existingUser) {
-      return resp.status(400).json({ message: "Invalid credentials" });
-    }
+    if (!existingUser) return resp.status(400).json({ message: "Invalid credentials" });
 
     const isMatch = await bcrypt.compare(password, existingUser.password);
-    if (!isMatch) {
-      return resp.status(400).json({ message: "Invalid credentials" });
-    }
-// generate jwt token agr merep right token h toh mai user ka email or id dekh ski hu
+    if (!isMatch) return resp.status(400).json({ message: "Invalid credentials" });
+
     const token = jwt.sign(
-      // id or email btayega kiska token h fir ek secret bhej diya taaki vo decrypt hoje or fir vo token expire hoga 30 din me 
-      { id: existingUser._id,
-         email: existingUser.email },
+      { id: existingUser._id, email: existingUser.email },
       process.env.JWT_SECRET,
       { expiresIn: "30d" }
     );
-    // resp.cookie ki help se data bhej do
-    resp.cookie("podcasterUserToken",token,{
-      httpOnly:true,
-      maxAge:30*2*60*60*1000, 
-      secure:process.env.NODE_ENV==="production",
-      sameSite:'None'   //30 days
-    })
+
+    resp.cookie("podcasterUserToken", token, {
+      httpOnly: true,
+      maxAge: 30*24*60*60*1000,
+      secure: false,
+      sameSite: 'lax'
+    });
 
     return resp.status(200).json({
       id: existingUser._id,
       username: existingUser.username,
       email: existingUser.email,
-      // token: token,
-      message: "sign in successfully"
+      message: "Sign in successfully"
     });
-
   } catch (error) {
-    console.error("Signin error:", error);
+    console.error(error);
     resp.status(500).json({ message: "Internal server error" });
   }
 });
-
 
 router.post("/logout",async(req,resp)=>{
 resp.clearCookie("podcastUserToken",{
@@ -110,9 +146,9 @@ resp.status(200).json({message:"logged out"})
 router.get("/check-cookie",async(req,resp)=>{
   const token=req.cookies.podcasterUserToken;
   if(token){
-    resp.status(200).json({message:true});
+     return resp.status(200).json({message:true});
   }
-   resp.status(200).json({message:false});
+    return resp.status(200).json({message:false});
 })
 
 // routes to fetch user detail

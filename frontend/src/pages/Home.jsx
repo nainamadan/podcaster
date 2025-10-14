@@ -1,9 +1,9 @@
 import React from 'react'
 
-const Home = (props) => {
+const Home = () => {
   return (
-    <div>
-      home
+    <div className ="bg-amber-50">
+      <p className='text-2xl'> Hello everyone </p>
     </div>
   )
 }

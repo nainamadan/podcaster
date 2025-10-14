@@ -21,7 +21,7 @@ const userSchema = new mongoose.Schema(
     podcasts: [
       {
         type: mongoose.Types.ObjectId,          //jo mongodb h usme hr data ko objectd milti h toh us id ko hm podcast me store krte jayege
-        ref: "podcasts", // make sure this matches your podcast model name
+        ref: "Podcast", // make sure this matches your podcast model name
       },
     ],
   },
